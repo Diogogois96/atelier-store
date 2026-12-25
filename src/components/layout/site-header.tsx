@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "@/components/icons";
+import { BagIcon, HeartIcon, SearchIcon } from "@/components/icons";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { navLinks } from "@/lib/sample-data";
 
@@ -37,9 +38,7 @@ export function SiteHeader() {
           <Link href="/search" className="btn-icon lg:hidden" aria-label="Search">
             <SearchIcon />
           </Link>
-          <Link href="/account" className="btn-icon hidden sm:inline-flex" aria-label="Account">
-            <UserIcon />
-          </Link>
+          <AccountMenu />
           <Link href="/wishlist" className="btn-icon hidden sm:inline-flex" aria-label="Wishlist">
             <HeartIcon />
           </Link>
