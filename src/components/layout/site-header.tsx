@@ -20,9 +20,9 @@ export function SiteHeader() {
       <div className="container-page grid h-header grid-cols-[1fr_auto_1fr] items-center lg:h-header-lg">
         <div className="flex items-center gap-1">
           <MobileMenu links={navLinks} />
-          <button type="button" className="btn-icon hidden lg:inline-flex" aria-label="Search">
+          <Link href="/search" className="btn-icon hidden lg:inline-flex" aria-label="Search">
             <SearchIcon />
-          </button>
+          </Link>
         </div>
 
         <Link
@@ -34,9 +34,9 @@ export function SiteHeader() {
         </Link>
 
         <div className="flex items-center justify-end gap-1">
-          <button type="button" className="btn-icon lg:hidden" aria-label="Search">
+          <Link href="/search" className="btn-icon lg:hidden" aria-label="Search">
             <SearchIcon />
-          </button>
+          </Link>
           <Link href="/account" className="btn-icon hidden sm:inline-flex" aria-label="Account">
             <UserIcon />
           </Link>

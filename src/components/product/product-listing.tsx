@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { CategoryChips } from "@/components/product/category-chips";
 import { ProductCard } from "@/components/product/product-card";
@@ -12,6 +13,12 @@ type ProductListingProps = {
   intro?: string;
   products: Product[];
   emptyMessage: string;
+  /** Where the empty state sends visitors; the homepage by default. */
+  emptyAction?: { href: string; label: string };
+  /** Replaces the piece count above the grid. */
+  resultsLabel?: string;
+  /** Rendered under the header, before the category links (e.g. a search form). */
+  children?: ReactNode;
   /** Category links shown under the header; the current one is highlighted. */
   categories?: { slug: string; name: string }[];
   activeCategory?: string;
@@ -26,6 +33,9 @@ export function ProductListing({
   intro,
   products,
   emptyMessage,
+  emptyAction = { href: "/", label: "Return to the homepage" },
+  resultsLabel,
+  children,
   categories,
   activeCategory,
 }: ProductListingProps) {
@@ -51,6 +61,8 @@ export function ProductListing({
         {intro && <p className="max-w-md text-muted">{intro}</p>}
       </header>
 
+      {children}
+
       {categories && categories.length > 0 && (
         <CategoryChips categories={categories} activeCategory={activeCategory} />
       )}
@@ -58,7 +70,7 @@ export function ProductListing({
       {products.length > 0 ? (
         <>
           <p className="mb-6 border-t border-line pt-6 text-micro text-muted uppercase">
-            {products.length} {products.length === 1 ? "piece" : "pieces"}
+            {resultsLabel ?? `${products.length} ${products.length === 1 ? "piece" : "pieces"}`}
           </p>
           <div className="grid-products">
             {products.map((product) => (
@@ -69,8 +81,8 @@ export function ProductListing({
       ) : (
         <div className="flex flex-col items-center gap-5 border-t border-line pt-12 text-center">
           <p className="text-muted">{emptyMessage}</p>
-          <Link href="/" className="btn btn-secondary">
-            Return to the homepage
+          <Link href={emptyAction.href} className="btn btn-secondary">
+            {emptyAction.label}
           </Link>
         </div>
       )}
@@ -79,7 +91,7 @@ export function ProductListing({
 }
 
 // Mirrors ProductListing so nothing shifts when the content streams in.
-export function ProductListingSkeleton() {
+export function ProductListingSkeleton({ children }: { children?: ReactNode }) {
   const bar = "animate-pulse bg-surface";
 
   return (
@@ -89,6 +101,7 @@ export function ProductListingSkeleton() {
         <div className={`h-3 w-24 ${bar}`} />
         <div className={`h-10 w-64 ${bar}`} />
       </div>
+      {children}
       <div className="mb-8 flex justify-center gap-2 overflow-hidden md:mb-10">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className={`h-9 w-24 shrink-0 rounded-pill ${bar}`} />
