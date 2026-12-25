@@ -8,7 +8,7 @@
 // Route Handlers only).
 
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { productStock, type categories, type products } from "@/db/catalog";
@@ -71,6 +71,58 @@ async function findNewArrivals(limit: number) {
     with: withCategory,
     orderBy: (p) => [desc(p.createdAt)],
     limit,
+  });
+}
+
+async function findCategoryBySlug(slug: string) {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  return (
+    (await db.query.categories.findFirst({
+      where: (c) => eq(c.slug, slug),
+      columns: { id: true, slug: true, name: true },
+    })) ?? null
+  );
+}
+
+async function findCollectionBySlug(slug: string) {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  return (
+    (await db.query.collections.findFirst({
+      where: (c) => eq(c.slug, slug),
+      columns: { id: true, slug: true, name: true, description: true },
+    })) ?? null
+  );
+}
+
+/** Products of a curated collection, in their curated order. */
+async function findCollectionProducts(collectionId: string) {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  const rows = await db.query.collectionProducts.findMany({
+    where: (cp) => eq(cp.collectionId, collectionId),
+    orderBy: (cp) => [asc(cp.position)],
+    with: { product: { with: withCategory } },
+  });
+  return rows.map((r) => r.product);
+}
+
+async function findCategoryProducts(categoryId: string) {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  return db.query.products.findMany({
+    where: (p) => eq(p.categoryId, categoryId),
+    with: withCategory,
+    orderBy: (p) => [desc(p.createdAt)],
   });
 }
 
@@ -138,6 +190,65 @@ export async function getProductSlugs() {
   cacheLife("hours");
 
   return db.query.products.findMany({ columns: { slug: true } });
+}
+
+/** Every category, for the category links on collection pages. */
+export async function getCategories() {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  return db.query.categories.findMany({
+    columns: { slug: true, name: true },
+    orderBy: (c) => [asc(c.name)],
+  });
+}
+
+/** Slugs served at /collections/<slug>: curated collections and categories. */
+export async function getCollectionSlugs() {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  const [curated, cats] = await Promise.all([
+    db.query.collections.findMany({ columns: { slug: true } }),
+    db.query.categories.findMany({ columns: { slug: true } }),
+  ]);
+  return [...curated, ...cats];
+}
+
+export type CollectionPage = {
+  kind: "collection" | "category";
+  slug: string;
+  name: string;
+  description?: string;
+  products: Product[];
+};
+
+/**
+ * A curated collection (in its curated order) or, failing that, a category (newest
+ * first). Null when the slug is neither. Seed data keeps the two sets of slugs apart.
+ */
+export async function getCollectionPage(slug: string): Promise<CollectionPage | null> {
+  const collection = await findCollectionBySlug(slug);
+  if (collection) {
+    return {
+      kind: "collection",
+      slug: collection.slug,
+      name: collection.name,
+      description: collection.description,
+      products: await withStock(await findCollectionProducts(collection.id)),
+    };
+  }
+
+  const category = await findCategoryBySlug(slug);
+  if (!category) return null;
+  return {
+    kind: "category",
+    slug: category.slug,
+    name: category.name,
+    products: await withStock(await findCategoryProducts(category.id)),
+  };
 }
 
 export async function getNewArrivals(limit = 8) {
