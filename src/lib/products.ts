@@ -8,10 +8,10 @@
 // Route Handlers only).
 
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productStock, type categories, type products } from "@/db/catalog";
+import { categories, productStock, type products } from "@/db/catalog";
 import type { Product } from "@/lib/product-types";
 
 const PRODUCTS_TAG = "products";
@@ -135,6 +135,44 @@ async function findRelated(productId: string, categoryId: string, limit: number)
     where: (p) => ne(p.id, productId),
     with: withCategory,
     orderBy: (p) => [desc(sql`${p.categoryId} = ${categoryId}`), desc(p.createdAt)],
+    limit,
+  });
+}
+
+/** LIKE wildcards in user input are matched literally. */
+function containsPattern(term: string) {
+  return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/**
+ * Every term must appear in the name, colour, description, details or category name.
+ * Products whose name contains the whole query come first, then the newest.
+ */
+async function findSearchMatches(terms: string[], limit: number) {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  const phrase = containsPattern(terms.join(" "));
+  return db.query.products.findMany({
+    where: (p) =>
+      and(
+        ...terms.map((term) => {
+          const pattern = containsPattern(term);
+          return or(
+            ilike(p.name, pattern),
+            ilike(p.color, pattern),
+            ilike(p.description, pattern),
+            sql`array_to_string(${p.details}, ' ') ilike ${pattern}`,
+            inArray(
+              p.categoryId,
+              db.select({ id: categories.id }).from(categories).where(ilike(categories.name, pattern)),
+            ),
+          );
+        }),
+      ),
+    with: withCategory,
+    orderBy: (p) => [desc(sql`${p.name} ilike ${phrase}`), desc(p.createdAt)],
     limit,
   });
 }
@@ -265,4 +303,23 @@ export async function getProductBySlug(slug: string) {
 /** Same-category products first, then the rest of the catalogue. */
 export async function getRelatedProducts(productId: string, categoryId: string, limit = 4) {
   return withStock(await findRelated(productId, categoryId, limit));
+}
+
+const MAX_QUERY_LENGTH = 64;
+const MAX_QUERY_TERMS = 6;
+
+/**
+ * Normalises a raw `?q=` value: trimmed, single-spaced, lower-cased and capped, so
+ * equivalent searches share one cache entry and long input can't build huge queries.
+ */
+export function normalizeSearchQuery(raw: string | string[] | undefined) {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return (value ?? "").trim().replace(/\s+/g, " ").toLowerCase().slice(0, MAX_QUERY_LENGTH).trim();
+}
+
+/** Products matching every word of an already-normalised query; empty for no query. */
+export async function searchProducts(query: string, limit = 48) {
+  const terms = query.split(" ").filter(Boolean).slice(0, MAX_QUERY_TERMS);
+  if (terms.length === 0) return [];
+  return withStock(await findSearchMatches(terms, limit));
 }

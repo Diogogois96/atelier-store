@@ -11,8 +11,9 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "auth:generate": "npx @better-auth/cli generate --config src/lib/auth.ts --output src/db/schema.ts",
-    "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/seed.ts"
+    "auth:generate": "auth generate --config src/lib/auth.ts --output src/db/schema.ts --yes",
+    "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/seed.ts",
+    "auth:make-admin": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/make-admin.ts"
   },
   "dependencies": {
     "@neon/config": "^1.19.0",
@@ -22,13 +23,15 @@
     "drizzle-orm": "^0.45.4",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "auth": "1.7.31",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
