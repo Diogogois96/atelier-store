@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Project
+
+Atelier Store: an eCommerce storefront. The catalogue (products, categories, stock) lives in Postgres; there are no carts, orders, payments or variants yet.
+
+Stack: Next.js 16 (App Router, Turbopack, `src/` dir, `@/*` → `src/*`), React 19, TypeScript, Tailwind CSS v4, Better Auth, Drizzle ORM, Postgres on Neon.
+
+Next.js 16 differs from older versions (for example, `middleware` is now `proxy`). Check `node_modules/next/dist/docs/` before using Next APIs, as AGENTS.md says.
+
+## Commands
+
+```bash
+npm run dev            # dev server (Turbopack)
+npm run build          # production build (needs DATABASE_URL set; see below)
+npm run lint           # ESLint
+npx tsc --noEmit       # type-check
+
+npm run auth:generate  # Better Auth CLI writes its tables into src/db/schema.ts
+npm run db:seed        # insert missing sample catalogue rows (never overwrites)
+npm run db:seed -- --reset   # overwrite seeded rows with seed values (refused on production without --force)
+npm run db:generate    # drizzle-kit: create SQL migrations in drizzle/
+npm run db:migrate     # apply migrations (uses DATABASE_URL_UNPOOLED when set)
+npm run db:push        # push schema straight to the DB (no migration files)
+npm run db:studio      # Drizzle Studio
+```
+
+No test framework is set up yet.
+
+## Environment
+
+The repo is linked to Neon project `silent-salad-18020197` (`neon.ts`, `.neon`). `neon init` / `neon checkout <branch>` write the branch's `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH` and `NEON_BRANCH_ID` into `.env`. `.env` points at the long-lived **`dev`** branch; `production` is the default branch, so don't run migrations or `--reset` seeds there casually. Other branches made with `neon checkout <name> --create` expire after 7 days (policy in `neon.ts`).
+
+Also required: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (see `.env.example`). Put personal overrides in `.env.local`, which wins over `.env` everywhere: Next, `drizzle.config.ts` (dotenv) and `db:seed` (`tsx --env-file-if-exists`). Both files are gitignored; only `.env.example` is tracked and must hold placeholders only.
+
+`src/db/index.ts` throws at import time if `DATABASE_URL` is missing. The auth route and the product pages import the DB, and `generateStaticParams` for `/products/[slug]` queries it, so `next build` needs a migrated, seeded database: with no products, `generateStaticParams` throws a clear error (Cache Components rejects an empty param list). CI and deploys need `DATABASE_URL` too.
+
+## Architecture
+
+- `src/db/index.ts` exports `db`: Drizzle over the Neon HTTP driver (`drizzle-orm/neon-http`), with both schema files attached for relational queries. Being HTTP-based, it has no interactive transactions; use `db.batch([...])` for atomic multi-statement writes.
+- Two schema files, both listed in `drizzle.config.ts`: `src/db/schema.ts` is owned by `auth:generate` (it overwrites the file), and `src/db/catalog.ts` holds the app tables (`categories`, `products`, `product_stock` with relations). Put app tables in `catalog.ts`, never in `schema.ts`.
+- Schema changes go through versioned migrations: `db:generate`, review the SQL in `drizzle/`, then `db:migrate`. Don't use `db:push` for shared databases. SQL that Drizzle can't express (triggers, functions) goes in a custom migration: `npx drizzle-kit generate --custom --name <name>`. `updated_at` on `products` and `product_stock` is set by the `set_updated_at` trigger (`drizzle/0001_updated_at_triggers.sql`), not by app code.
+- Catalogue model: prices are integer cents (`price_cents`, EUR); stock is one `product_stock` row per product, and the in/low/out status is derived from `quantity` vs `low_stock_threshold` (not stored); `images`/`sizes` are jsonb display lists (sizes are not stock-tracked, but they are reconciled with stock when read: no stock shows every size unavailable, and no available size means sold out).
+- `src/lib/products.ts` is the only place pages read the catalogue (required caching since `cacheComponents` is on). Product rows are `"use cache"` with `cacheTag("products")` + `cacheLife("hours")`; stock levels are a separate `"use cache"` read with `cacheTag("stock")` + `cacheLife("minutes")`, and the exported getters merge them into the `Product` type in `src/lib/product-types.ts` (price in euros). After a write, call `revalidateCatalog()` or `revalidateStock()` from that file (Server Actions / Route Handlers only). Direct DB edits (Studio, console, seed) show up within the cache lifetimes: about a minute for stock, an hour for product details.
+- Unknown product slugs render the not-found UI with `noindex` but HTTP 200, because Cache Components streams the shell first. A real 404 would need a slug check in `proxy.ts`.
+- `src/db/seed.ts` + `src/db/seed-data.ts` hold the sample catalogue. `src/lib/sample-data.ts` is editorial content only (nav, hero, collections, footer).
+- `src/lib/auth.ts` is the server-side Better Auth instance, backed by `drizzleAdapter(db, { provider: "pg" })`. `nextCookies()` must stay the **last** plugin so that server actions can set cookies.
+- `src/lib/auth-client.ts` is the React client (`better-auth/react`) for client components.
+- `src/app/api/auth/[...all]/route.ts` mounts Better Auth's handler for all `/api/auth/*` requests.

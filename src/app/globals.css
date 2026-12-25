@@ -1,26 +1,531 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Atelier design system
+   Monochrome, editorial, square-edged. Imagery carries the colour; the UI
+   stays black, white and grey, with generous whitespace and small uppercase
+   tracked labels.
+   ========================================================================== */
+
+/* Replace Tailwind's default palette, radii and shadows so only the
+   design-system tokens are available. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* ---- Colour ---------------------------------------------------------- */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-canvas: #ffffff; /* page background */
+  --color-surface: #f6f6f6; /* product image wells, subtle panels */
+  --color-surface-strong: #ececec; /* hover on surfaces, skeletons */
+  --color-ink: #000000; /* primary text, filled buttons */
+  --color-ink-soft: #1b1b1b; /* hover on filled buttons */
+  --color-muted: #6b6b6b; /* secondary text; 5.3:1 on white */
+  --color-subtle: #8f8f8f; /* placeholders, disabled text (non-essential) */
+  --color-line: #e5e5e5; /* hairline dividers */
+  --color-line-strong: #000000; /* input and outlined-button borders */
+  --color-inverse: #ffffff; /* text on ink or on imagery */
+  --color-overlay: rgb(0 0 0 / 0.55); /* scrim over hero imagery */
+  --color-sale: #b3001b; /* reduced prices */
+  --color-danger: #b3001b; /* form errors */
+  --color-success: #1f6b3a;
+
+  /* ---- Typography ------------------------------------------------------ */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-display: var(--font-cormorant), ui-serif, Georgia, "Times New Roman",
+    serif;
+
+  /* Type scale: [size, line-height, tracking]. UI sizes stay small; display
+     sizes scale fluidly between the mobile and desktop values. */
+  --text-micro: 0.6875rem; /* 11px: badges, legal */
+  --text-micro--line-height: 1rem;
+  --text-micro--letter-spacing: 0.08em;
+  --text-label: 0.75rem; /* 12px: nav, buttons, eyebrows (uppercase) */
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.1em;
+  --text-caption: 0.8125rem; /* 13px: product names, prices, meta */
+  --text-caption--line-height: 1.25rem;
+  --text-caption--letter-spacing: 0.01em;
+  --text-body: 0.9375rem; /* 15px: body copy */
+  --text-body--line-height: 1.6;
+  --text-body--letter-spacing: 0;
+  --text-lead: 1.125rem; /* 18px: intro paragraphs */
+  --text-lead--line-height: 1.6;
+  --text-heading: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem); /* 20 → 26 */
+  --text-heading--line-height: 1.25;
+  --text-heading--letter-spacing: 0.01em;
+  --text-title: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem); /* 28 → 44 */
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.005em;
+  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 5.5rem); /* 40 → 88 */
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.01em;
+
+  --tracking-label: 0.1em;
+  --tracking-wide: 0.16em;
+
+  /* ---- Spacing & layout ------------------------------------------------ */
+  /* Base spacing stays Tailwind's 4px step (p-4 = 16px). Named rhythm: */
+  --spacing-gutter: clamp(1rem, 0.6rem + 1.6vw, 2.5rem); /* page side padding 16 → 40 */
+  --spacing-grid: clamp(0.5rem, 0.3rem + 0.8vw, 1.25rem); /* grid column gap 8 → 20 */
+  --spacing-section: clamp(3.5rem, 2.5rem + 4vw, 7.5rem); /* vertical section rhythm 56 → 120 */
+  --spacing-header: 3.5rem; /* 56px header on mobile */
+  --spacing-header-lg: 4.5rem; /* 72px header from lg */
+
+  --container-page: 100rem; /* 1600px: full layout */
+  --container-content: 80rem; /* 1280px: standard content */
+  --container-prose: 40rem; /* 640px: long-form reading */
+
+  /* ---- Edges ----------------------------------------------------------- */
+  /* Square by default; pill only for chips and swatches. */
+  --radius-none: 0;
+  --radius-pill: 9999px;
+  --shadow-overlay: 0 8px 32px rgb(0 0 0 / 0.08); /* menus and drawers only */
+
+  /* ---- Product imagery ------------------------------------------------- */
+  --aspect-product: 3 / 4;
+  --aspect-portrait: 4 / 5;
+  --aspect-hero: 16 / 9;
+  --aspect-hero-mobile: 4 / 5;
+
+  /* ---- Motion ---------------------------------------------------------- */
+  --ease-luxe: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* Durations are plain variables: Tailwind's duration-* utilities are numeric
+   (duration-300), so these are only read by the primitives below. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --duration-slow: 600ms;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ==========================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    /* Keep anchor targets clear of the sticky header (+ desktop nav row). */
+    scroll-padding-top: calc(var(--spacing-header) + 1rem);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    @variant lg {
+      scroll-padding-top: calc(var(--spacing-header-lg) + 2.75rem + 1rem);
+    }
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 400;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+
+  hr {
+    border-color: var(--color-line);
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-inverse);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ==========================================================================
+   Typography primitives
+   ========================================================================== */
+@utility text-eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+@utility text-ui {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+@utility heading-display {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+  font-weight: 400;
+}
+
+@utility heading-title {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  font-weight: 400;
+}
+
+@utility heading-section {
+  font-family: var(--font-sans);
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  letter-spacing: var(--text-heading--letter-spacing);
+  font-weight: 400;
+}
+
+@utility text-price {
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Layout primitives
+   ========================================================================== */
+
+/* Full-width page frame with responsive side padding. */
+@utility container-page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+@utility container-content {
+  width: 100%;
+  max-width: calc(var(--container-content) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+@utility container-prose {
+  width: 100%;
+  max-width: calc(var(--container-prose) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* Bleeds a child out of a container to the viewport edges. */
+@utility full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* Consistent vertical rhythm between page sections. */
+@utility section {
+  padding-block: var(--spacing-section);
+}
+
+/* Product listing grid: 2 columns on mobile, 3 from md, 4 from xl. */
+@utility grid-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-grid);
+  row-gap: calc(var(--spacing-grid) * 3);
+
+  @variant md {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @variant xl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Editorial 12-column grid for mixed layouts. */
+@utility grid-editorial {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-grid);
+
+  @variant md {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* Divider: 1px hairline. */
+@utility hairline {
+  border-color: var(--color-line);
+  border-style: solid;
+  border-width: 0;
+  border-top-width: 1px;
+}
+
+/* Image wells: light-grey stage, fixed ratio, cover crop. */
+@utility media-product {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--aspect-product);
+  background-color: var(--color-surface);
+
+  & > img,
+  & > video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-slow) var(--ease-luxe);
+  }
+}
+
+@utility media-hero {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--aspect-hero-mobile);
+  background-color: var(--color-surface);
+
+  @variant md {
+    aspect-ratio: var(--aspect-hero);
+  }
+
+  & > img,
+  & > video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Gradient scrim for legible text on imagery. */
+@utility scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--color-overlay), transparent 65%);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Interactive primitives
+   ========================================================================== */
+
+/* Buttons: square, uppercase, tracked. 48px tall (44px for the sm size). */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 2rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: 1;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--duration-base) var(--ease-luxe),
+    color var(--duration-base) var(--ease-luxe),
+    border-color var(--duration-base) var(--ease-luxe);
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+@utility btn-sm {
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+}
+
+@utility btn-block {
+  width: 100%;
+}
+
+/* Filled black: the main purchase action. */
+@utility btn-primary {
+  background-color: var(--color-ink);
+  color: var(--color-inverse);
+  border-color: var(--color-ink);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-ink-soft);
+  }
+}
+
+/* Outlined: secondary actions. Inverts on hover. */
+@utility btn-secondary {
+  background-color: transparent;
+  color: var(--color-ink);
+  border-color: var(--color-line-strong);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-ink);
+    color: var(--color-inverse);
+  }
+}
+
+/* White outline: actions placed on imagery. */
+@utility btn-inverse {
+  background-color: transparent;
+  color: var(--color-inverse);
+  border-color: var(--color-inverse);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-inverse);
+    color: var(--color-ink);
+  }
+}
+
+/* Text-only action with an underline. */
+@utility btn-ghost {
+  min-height: auto;
+  padding-inline: 0;
+  padding-block: 0.25rem;
+  background-color: transparent;
+  color: var(--color-ink);
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 100% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+
+  &:hover:not(:disabled) {
+    background-size: 0% 1px;
+    background-position: 100% 100%;
+  }
+}
+
+/* Icon-only square hit area, 44px. */
+@utility btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: currentColor;
+  transition: opacity var(--duration-fast) var(--ease-luxe);
+
+  &:hover {
+    opacity: 0.6;
+  }
+
+  & svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 1.25;
+  }
+}
+
+/* Inline link: thin underline that draws in on hover. */
+@utility link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 1px;
+  transition: background-size var(--duration-base) var(--ease-luxe);
+
+  &:hover,
+  &[aria-current="page"] {
+    background-size: 100% 1px;
+  }
+}
+
+/* Underlined at rest (body copy, legal), lightens on hover. */
+@utility link-underline {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color var(--duration-fast) var(--ease-luxe);
+
+  &:hover {
+    color: var(--color-muted);
+  }
+}
+
+/* Form field: underline-only on white. */
+@utility field {
+  width: 100%;
+  min-height: 3rem;
+  padding-inline: 0;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-line-strong);
+  border-radius: 0;
+  font-size: var(--text-body);
+  color: var(--color-ink);
+  transition: border-color var(--duration-fast) var(--ease-luxe);
+
+  &::placeholder {
+    color: var(--color-subtle);
+  }
+  &:focus-visible {
+    outline: none;
+    border-bottom-width: 2px;
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+}
+
+/* Pill chip for filters and sizes. */
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+  transition: border-color var(--duration-fast) var(--ease-luxe);
+
+  &:hover,
+  &[aria-pressed="true"] {
+    border-color: var(--color-ink);
+  }
 }
