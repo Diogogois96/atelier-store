@@ -1,4 +1,4 @@
-// Catalogue tables: categories, products and per-product stock.
+// Catalogue tables: categories, products, per-product stock and curated collections.
 // Kept apart from schema.ts, which `npm run auth:generate` overwrites.
 
 import { relations, sql } from "drizzle-orm";
@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -67,15 +68,55 @@ export const productStock = pgTable(
   ],
 );
 
+// Curated collections (Women, Men, Gifts, ...). Unlike categories, a product can be
+// in any number of them; `position` orders products within a collection.
+export const collections = pgTable("collections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const collectionProducts = pgTable(
+  "collection_products",
+  {
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.collectionId, t.productId] }),
+    index("collection_products_product_id_idx").on(t.productId),
+  ],
+);
+
 export const categoriesRelations = relations(categories, ({ many }) => ({
   products: many(products),
 }));
 
-export const productsRelations = relations(products, ({ one }) => ({
+export const productsRelations = relations(products, ({ one, many }) => ({
   category: one(categories, { fields: [products.categoryId], references: [categories.id] }),
   stock: one(productStock),
+  collections: many(collectionProducts),
 }));
 
 export const productStockRelations = relations(productStock, ({ one }) => ({
   product: one(products, { fields: [productStock.productId], references: [products.id] }),
+}));
+
+export const collectionsRelations = relations(collections, ({ many }) => ({
+  products: many(collectionProducts),
+}));
+
+export const collectionProductsRelations = relations(collectionProducts, ({ one }) => ({
+  collection: one(collections, {
+    fields: [collectionProducts.collectionId],
+    references: [collections.id],
+  }),
+  product: one(products, { fields: [collectionProducts.productId], references: [products.id] }),
 }));

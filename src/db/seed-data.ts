@@ -255,3 +255,46 @@ export const seedProducts: SeedProduct[] = [
     stockQuantity: 12,
   },
 ];
+
+export type SeedCollection = {
+  slug: string;
+  name: string;
+  description: string;
+  /** Product slugs, in display order. */
+  products: string[];
+};
+
+// Curated collections behind the Women, Men, Accessories and Gifts links. Their slugs
+// must not clash with category slugs: both are served at /collections/<slug>.
+export const seedCollections: SeedCollection[] = [
+  {
+    slug: "women",
+    name: "Women",
+    description: "Romantic silhouettes and fluid tailoring.",
+    products: [
+      "belted-wool-wrap-coat",
+      "fringed-knit-poncho",
+      "pleated-jogger-trousers",
+      "printed-satin-pumps",
+      "top-handle-leather-bag",
+    ],
+  },
+  {
+    slug: "men",
+    name: "Men",
+    description: "Sharp outerwear and quiet essentials for every hour of the day.",
+    products: ["leather-biker-jacket", "cropped-nylon-bomber", "minimal-leather-strap-watch"],
+  },
+  {
+    slug: "accessories",
+    name: "Accessories",
+    description: "Leather goods, watches and finishing touches.",
+    products: ["top-handle-leather-bag", "minimal-leather-strap-watch"],
+  },
+  {
+    slug: "gifts",
+    name: "Gifts",
+    description: "Pieces chosen to be given, wrapped in our signature packaging.",
+    products: ["minimal-leather-strap-watch", "top-handle-leather-bag", "fringed-knit-poncho"],
+  },
+];
