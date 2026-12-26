@@ -1,9 +1,11 @@
 import Link from "next/link";
 
+import { CheckoutButton } from "@/components/checkout/checkout-button";
 import type { Cart } from "@/lib/cart/types";
 import { formatCents } from "@/lib/format";
 
-export function CartSummary({ cart }: { cart: Cart }) {
+/** `signedIn`: checkout needs an account, so guests get a sign-in link instead. */
+export function CartSummary({ cart, signedIn }: { cart: Cart; signedIn: boolean }) {
   const hasUnavailable = cart.lines.some((l) => l.status === "unavailable");
   const items = `${cart.itemCount} ${cart.itemCount === 1 ? "item" : "items"}`;
 
@@ -29,12 +31,21 @@ export function CartSummary({ cart }: { cart: Cart }) {
         {hasUnavailable && <p>Sold-out pieces are not included in the subtotal.</p>}
       </div>
       <div className="flex flex-col gap-3">
-        <button type="button" className="btn btn-primary btn-block" disabled aria-describedby="checkout-note">
-          Checkout
-        </button>
-        <p id="checkout-note" className="text-center text-micro text-muted">
-          Online checkout is coming soon.
-        </p>
+        {signedIn ? (
+          <>
+            <CheckoutButton disabled={cart.itemCount === 0} />
+            <p className="text-center text-micro text-muted">Secure payment by Stripe.</p>
+          </>
+        ) : (
+          <>
+            <Link href="/sign-in?next=/bag" className="btn btn-primary btn-block">
+              Sign in to check out
+            </Link>
+            <p className="text-center text-micro text-muted">
+              You need an account to place an order. Your bag is kept when you sign in.
+            </p>
+          </>
+        )}
         <Link href="/collections/new-in" className="btn btn-secondary btn-block">
           Continue shopping
         </Link>

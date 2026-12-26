@@ -5,21 +5,22 @@ import { CartLine } from "@/components/cart/cart-line";
 import { CartSummary } from "@/components/cart/cart-summary";
 import { BagIcon } from "@/components/icons";
 import { getCart } from "@/lib/cart/cart";
+import { getCurrentUser } from "@/lib/session";
 import { navLinks } from "@/lib/sample-data";
 
 // Reads the bag cookie and live stock, so it renders inside the page's <Suspense>.
 export async function BagContents() {
-  const { cart, needsSync } = await getCart();
+  const [{ cart, needsSync }, user] = await Promise.all([getCart(), getCurrentUser()]);
 
   return (
     <>
       <BagSync needsSync={needsSync} />
-      {cart.lines.length === 0 ? <EmptyBag /> : <FilledBag cart={cart} />}
+      {cart.lines.length === 0 ? <EmptyBag /> : <FilledBag cart={cart} signedIn={Boolean(user)} />}
     </>
   );
 }
 
-function FilledBag({ cart }: { cart: Awaited<ReturnType<typeof getCart>>["cart"] }) {
+function FilledBag({ cart, signedIn }: { cart: Awaited<ReturnType<typeof getCart>>["cart"]; signedIn: boolean }) {
   return (
     <div className="grid gap-y-10 lg:grid-cols-12 lg:gap-x-grid">
       <section aria-label="Items in your bag" className="lg:col-span-8">
@@ -34,7 +35,7 @@ function FilledBag({ cart }: { cart: Awaited<ReturnType<typeof getCart>>["cart"]
       </section>
       <div className="lg:col-span-4">
         <div className="lg:sticky lg:top-[calc(var(--spacing-header-lg)+2.75rem+2rem)]">
-          <CartSummary cart={cart} />
+          <CartSummary cart={cart} signedIn={signedIn} />
         </div>
       </div>
     </div>
