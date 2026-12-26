@@ -13,7 +13,8 @@
     "db:studio": "drizzle-kit studio",
     "auth:generate": "auth generate --config src/lib/auth.ts --output src/db/schema.ts --yes",
     "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/seed.ts",
-    "auth:make-admin": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/make-admin.ts"
+    "auth:make-admin": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/make-admin.ts",
+    "test": "tsx --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "@neon/config": "^1.19.0",

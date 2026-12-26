@@ -18,6 +18,7 @@ Next.js 16 differs from older versions (for example, `middleware` is now `proxy`
 npm run dev            # dev server (Turbopack)
 npm run build          # production build (needs DATABASE_URL set; see below)
 npm run lint           # ESLint
+npm test               # unit tests (node:test via tsx)
 npx tsc --noEmit       # type-check
 
 npm run auth:generate  # Better Auth CLI (`auth`, pinned to the better-auth version) rewrites src/db/schema.ts
@@ -30,7 +31,7 @@ npm run db:push        # push schema straight to the DB (no migration files)
 npm run db:studio      # Drizzle Studio
 ```
 
-No test framework is set up yet.
+npm test runs `node:test` unit tests (`src/**/*.test.ts`) through tsx; there is no other test framework.
 
 ## Environment
 
@@ -57,4 +58,5 @@ Also required: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (see `.env.example`). Gen
 - `src/proxy.ts` is an optimistic check only (session cookie present?) for `/account/*` and `/admin/*`; it never touches the DB and is not the real protection.
 - Pages: `/sign-in` (honours `?next=`), `/sign-up`, `/account` and `/account/details`, `/admin`.
 - `src/lib/auth-client.ts` is the React client (`better-auth/react`, with `inferAdditionalFields` for `role`). The header account menu (`src/components/layout/account-menu.tsx`) reads the session on the client with `useSession()`, so pages keep a static shell. Sign out with `SignOutButton`: `authClient.signOut()` then a full page load of `/`. Not a Server Action or a client navigation: both leave `useSession()` showing the old user for a moment.
+- Bag (cart): an httpOnly cookie `atelier_bag` holding only `{p: productId, s: size, q: quantity}` lines, no DB table, same for guests and signed-in users. Prices, sizes and stock always come from the DB, so a tampered cookie is harmless. Rules live in pure functions in `src/lib/cart/reconcile.ts` (tested by `npm test`): all sizes of a product together never exceed `product_stock.quantity`, max 10 per line and 20 lines (the URI-encoded cookie must stay under the 4 KB browser limit, or the browser drops the whole bag; a test checks it), subtotal in integer cents. `src/lib/cart/actions.ts` (Server Actions: add/update/remove) re-checks every change against **live** stock via `getCartProducts()` in `src/lib/products.ts` (stock uncached, product rows cached). `/bag` reconciles on read (lowers quantities, marks sold-out lines unavailable); pages can't write cookies, so when the result differs from the cookie `BagSync` calls the `syncBag` action to save it and shows what changed. Each line also stores the price last seen (`c`), only to announce price changes once (`syncBag` then records the current price); prices shown and summed always come from the DB. Prices render with `formatCents`/`formatPrice` in `src/lib/format.ts` (cents shown only when not whole euros). The header count (`src/components/cart/bag-link.tsx`) reads only the cookie, so it can be higher than the bag until `/bag` is visited or the bag changes. Stock is not reserved: checkout must decrement it atomically.
 - `src/app/api/auth/[...all]/route.ts` mounts Better Auth's handler for all `/api/auth/*` requests.
