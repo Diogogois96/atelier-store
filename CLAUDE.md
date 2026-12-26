@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Atelier Store: an eCommerce storefront. The catalogue (products, categories, stock) lives in Postgres; there are no carts, orders, payments or variants yet.
+Atelier Store: an eCommerce storefront. The catalogue (products, categories, stock) lives in Postgres; the bag (cart) lives in a cookie; there are no orders, payments or variants yet.
 
 Stack: Next.js 16 (App Router, Turbopack, `src/` dir, `@/*` → `src/*`), React 19, TypeScript, Tailwind CSS v4, Better Auth, Drizzle ORM, Postgres on Neon.
 
