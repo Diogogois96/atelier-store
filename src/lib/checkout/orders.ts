@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { productStock } from "@/db/catalog";
@@ -12,6 +12,7 @@ import { orderItems, orders, stripeEvents, type OrderShipping, type OrderStatus 
 
 import type { OrderLine } from "./line-items";
 import { orderTotal, stockReservations } from "./line-items";
+import { CUSTOMER_VISIBLE_STATUSES, isOrderId } from "./order-display";
 import { ALLOWED_FROM, releasesStock } from "./status";
 
 export class OutOfStockError extends Error {
@@ -108,6 +109,46 @@ export async function getOrderItems(orderId: string) {
 }
 
 export type OrderRow = NonNullable<Awaited<ReturnType<typeof getOrder>>>;
+
+/**
+ * A customer's order history, newest first, with the number of pieces in each. Scoped to
+ * `userId` in the query itself; abandoned checkouts are left out (see order-display.ts).
+ */
+export async function getCustomerOrders(userId: string) {
+  return db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      totalCents: orders.totalCents,
+      createdAt: orders.createdAt,
+      pieces: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`,
+    })
+    .from(orders)
+    .leftJoin(orderItems, eq(orderItems.orderId, orders.id))
+    .where(and(eq(orders.userId, userId), inArray(orders.status, [...CUSTOMER_VISIBLE_STATUSES])))
+    .groupBy(orders.id)
+    .orderBy(desc(orders.createdAt));
+}
+
+export type CustomerOrderSummary = Awaited<ReturnType<typeof getCustomerOrders>>[number];
+
+/** One order with its lines, only if it belongs to `userId` and is in their history. */
+export async function getCustomerOrder(userId: string, orderId: string) {
+  if (!isOrderId(orderId)) return null;
+  const [order] = await db
+    .select()
+    .from(orders)
+    .where(
+      and(
+        eq(orders.id, orderId),
+        eq(orders.userId, userId),
+        inArray(orders.status, [...CUSTOMER_VISIBLE_STATUSES]),
+      ),
+    )
+    .limit(1);
+  if (!order) return null;
+  return { order, items: await getOrderItems(order.id) };
+}
 
 export type TransitionDetails = {
   email?: string | null;

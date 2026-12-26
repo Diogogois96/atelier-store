@@ -133,3 +133,14 @@ export function AccountMenu() {
     </div>
   );
 }
+
+/** Same footprint as the closed menu, for the moment before the URL is known. */
+export function AccountMenuFallback() {
+  return (
+    <div className="relative hidden sm:block">
+      <span className="btn-icon" aria-hidden="true">
+        <UserIcon />
+      </span>
+    </div>
+  );
+}

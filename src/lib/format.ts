@@ -28,3 +28,16 @@ const monthYearFormatter = new Intl.DateTimeFormat("en-IE", { month: "long", yea
 export function formatMonthYear(date: Date) {
   return monthYearFormatter.format(date);
 }
+
+// Fixed to the shop's time zone, so the date doesn't depend on where the server runs.
+const dateFormatter = new Intl.DateTimeFormat("en-IE", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Lisbon",
+});
+
+/** "26 December 2026". */
+export function formatDate(date: Date) {
+  return dateFormatter.format(date);
+}

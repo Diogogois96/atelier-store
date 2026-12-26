@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ClearPaidBag, PendingPaymentWatcher } from "@/components/checkout/order-effects";
+import { OrderSummary } from "@/components/checkout/order-summary";
 import { canViewOrder, syncOrderFromStripe } from "@/lib/checkout/fulfil";
+import { orderReference } from "@/lib/checkout/order-display";
 import { getOrderBySession, getOrderItems, type OrderRow } from "@/lib/checkout/orders";
-import { formatCents } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Order confirmation",
@@ -48,7 +49,7 @@ async function OrderResult({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function OrderStatusView({ order }: { order: OrderRow }) {
-  const reference = order.id.slice(0, 8).toUpperCase();
+  const reference = orderReference(order.id);
 
   switch (order.status) {
     case "paid":
@@ -65,7 +66,7 @@ async function OrderStatusView({ order }: { order: OrderRow }) {
               ? "Your payment is confirmed and your order is being prepared."
               : "Your bank is still confirming the payment. Your pieces are reserved in the meantime."}
           </p>
-          <OrderSummary order={order} />
+          <PaidOrderSummary order={order} />
           <Link href="/collections/new-in" className="btn btn-primary mt-2">
             Continue shopping
           </Link>
@@ -102,32 +103,9 @@ async function OrderStatusView({ order }: { order: OrderRow }) {
   }
 }
 
-async function OrderSummary({ order }: { order: OrderRow }) {
+async function PaidOrderSummary({ order }: { order: OrderRow }) {
   const items = await getOrderItems(order.id);
-  const address = order.shipping?.address;
-  return (
-    <div className="mt-4 flex w-full flex-col gap-4 border-t border-line pt-6 text-left">
-      <ul className="flex flex-col gap-2 text-caption">
-        {items.map((item) => (
-          <li key={item.id} className="flex justify-between gap-4">
-            <span>
-              {item.productName} · {item.size} × {item.quantity}
-            </span>
-            <span className="text-price">{formatCents(item.lineTotalCents)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="flex justify-between gap-4 border-t border-line pt-4 text-ui">
-        <span>Total</span>
-        <span className="text-price">{formatCents(order.totalCents)}</span>
-      </p>
-      {address && (
-        <p className="text-caption text-muted">
-          Shipping to {order.shipping?.name}, {[address.line1, address.postal_code, address.city, address.country].filter(Boolean).join(", ")}
-        </p>
-      )}
-    </div>
-  );
+  return <OrderSummary items={items} totalCents={order.totalCents} shipping={order.shipping} className="mt-4" />;
 }
 
 function NotFound() {
