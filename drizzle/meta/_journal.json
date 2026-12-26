@@ -36,6 +36,27 @@
       "when": 1798230919217,
       "tag": "0004_user_role_check",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798246865719,
+      "tag": "0005_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798246868899,
+      "tag": "0006_orders_updated_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798308089530,
+      "tag": "0007_orders_require_customer",
+      "breakpoints": true
     }
   ]
 }
