@@ -12,6 +12,7 @@ import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { categories, productStock, type products } from "@/db/catalog";
+import type { CartProduct } from "@/lib/cart/types";
 import type { Product } from "@/lib/product-types";
 
 const PRODUCTS_TAG = "products";
@@ -177,6 +178,19 @@ async function findSearchMatches(terms: string[], limit: number) {
   });
 }
 
+/** What the bag needs per product; sizes decide which lines can be bought. */
+async function findCartRows(productIds: string[]) {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("hours");
+
+  if (productIds.length === 0) return [];
+  return db.query.products.findMany({
+    where: (p) => inArray(p.id, productIds),
+    columns: { id: true, slug: true, name: true, priceCents: true, images: true, sizes: true },
+  });
+}
+
 // --- mapping ----------------------------------------------------------------
 
 /**
@@ -322,4 +336,45 @@ export async function searchProducts(query: string, limit = 48) {
   const terms = query.split(" ").filter(Boolean).slice(0, MAX_QUERY_TERMS);
   if (terms.length === 0) return [];
   return withStock(await findSearchMatches(terms, limit));
+}
+
+/**
+ * Products in the bag, keyed by id, with stock read live from the database (not the
+ * "minutes" cache), so the bag never allows more than is really left. Prices come from
+ * the "products" cache, like the product pages. Callers must already be request-time
+ * code (a Server Action, or a component that has read cookies).
+ */
+export async function getCartProducts(productIds: string[]): Promise<Map<string, CartProduct>> {
+  const ids = [...new Set(productIds)].sort();
+  if (ids.length === 0) return new Map();
+
+  const [rows, stock] = await Promise.all([
+    findCartRows(ids),
+    db
+      .select({
+        productId: productStock.productId,
+        quantity: productStock.quantity,
+        lowStockThreshold: productStock.lowStockThreshold,
+      })
+      .from(productStock)
+      .where(inArray(productStock.productId, ids)),
+  ]);
+  const levels = new Map(stock.map((s) => [s.productId, s]));
+
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        priceCents: row.priceCents,
+        image: row.images[0] ?? null,
+        sizes: row.sizes,
+        // Same reconciliation as toProduct: no available size means nothing to sell.
+        stockQuantity: row.sizes.some((s) => s.available) ? (levels.get(row.id)?.quantity ?? 0) : 0,
+        lowStockThreshold: levels.get(row.id)?.lowStockThreshold ?? 0,
+      },
+    ]),
+  );
 }

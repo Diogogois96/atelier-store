@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
-import { BagIcon, HeartIcon, SearchIcon } from "@/components/icons";
+import { BagLink, BagLinkFallback } from "@/components/cart/bag-link";
+import { HeartIcon, SearchIcon } from "@/components/icons";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { navLinks } from "@/lib/sample-data";
@@ -42,9 +44,10 @@ export function SiteHeader() {
           <Link href="/wishlist" className="btn-icon hidden sm:inline-flex" aria-label="Wishlist">
             <HeartIcon />
           </Link>
-          <Link href="/bag" className="btn-icon relative" aria-label="Shopping bag, 0 items">
-            <BagIcon />
-          </Link>
+          {/* Reads the bag cookie: a small dynamic hole in an otherwise static header. */}
+          <Suspense fallback={<BagLinkFallback />}>
+            <BagLink />
+          </Suspense>
         </div>
       </div>
 

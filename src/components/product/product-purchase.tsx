@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useActionState, useState, type FormEvent } from "react";
 
 import { HeartIcon } from "@/components/icons";
+import { addToBag } from "@/lib/cart/actions";
+import type { BagActionState } from "@/lib/cart/types";
 import type { Product } from "@/lib/product-types";
 
-// UI only: the bag, wishlist and back-in-stock alerts aren't wired to a backend yet.
+const idle: BagActionState = { status: "idle" };
+
+// "Add to bag" posts to a Server Action, which checks the size and live stock. The
+// wishlist and back-in-stock alerts are UI only: not wired to a backend yet.
 export function ProductPurchase({ product }: { product: Product }) {
   const soldOut = product.stock.status === "out_of_stock";
   const singleSize = product.sizes.length === 1;
@@ -14,16 +20,19 @@ export function ProductPurchase({ product }: { product: Product }) {
     singleSize && product.sizes[0].available ? product.sizes[0].label : null,
   );
   const [error, setError] = useState(false);
-  const [added, setAdded] = useState(false);
   const [saved, setSaved] = useState(false);
   const [notify, setNotify] = useState(false);
+  const [bag, bagAction, pending] = useActionState(addToBag, idle);
 
-  function addToBag() {
+  // The last result only counts while the same size is selected.
+  const result = bag.status !== "idle" && bag.size === size ? bag : null;
+  const added = result?.status === "success";
+
+  function checkSize(event: FormEvent<HTMLFormElement>) {
     if (!size) {
+      event.preventDefault();
       setError(true);
-      return;
     }
-    setAdded(true);
   }
 
   return (
@@ -54,7 +63,6 @@ export function ProductPurchase({ product }: { product: Product }) {
                   onChange={() => {
                     setSize(option.label);
                     setError(false);
-                    setAdded(false);
                   }}
                 />
                 <span>{option.label}</span>
@@ -70,14 +78,16 @@ export function ProductPurchase({ product }: { product: Product }) {
         </fieldset>
       )}
 
-      <div className="flex gap-2">
+      <form action={bagAction} onSubmit={checkSize} className="flex gap-2">
+        <input type="hidden" name="productId" value={product.id} />
+        <input type="hidden" name="size" value={size ?? ""} />
         {soldOut ? (
           <button type="button" className="btn btn-primary flex-1" disabled>
             Sold out
           </button>
         ) : (
-          <button type="button" className="btn btn-primary flex-1" onClick={addToBag}>
-            {added ? "Added to bag" : "Add to bag"}
+          <button type="submit" className="btn btn-primary flex-1" disabled={pending}>
+            {pending ? "Adding…" : added ? "Added to bag" : "Add to bag"}
           </button>
         )}
         <button
@@ -89,7 +99,21 @@ export function ProductPurchase({ product }: { product: Product }) {
         >
           <HeartIcon className={`size-5 ${saved ? "fill-current" : ""}`} />
         </button>
-      </div>
+      </form>
+
+      {result && (
+        <p
+          role={result.status === "error" ? "alert" : undefined}
+          className={`-mt-3 text-caption ${result.status === "error" ? "text-danger" : "text-muted"}`}
+        >
+          {result.status === "error" ? result.message : (result.message ?? "Added to your bag.")}{" "}
+          {added && (
+            <Link href="/bag" className="link-underline text-ink">
+              View bag
+            </Link>
+          )}
+        </p>
+      )}
 
       {soldOut && (
         <button
@@ -103,7 +127,7 @@ export function ProductPurchase({ product }: { product: Product }) {
       )}
 
       <p role="status" className="sr-only">
-        {added ? `${product.name}, size ${size}, added to bag.` : ""}
+        {added ? `${product.name}, size ${size}, added to bag. ${result.message ?? ""}` : ""}
       </p>
     </div>
   );
