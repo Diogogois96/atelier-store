@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { AccountNav } from "@/components/account/account-nav";
+import { AccountNav, AccountNavLinks } from "@/components/account/account-nav";
 import { getCurrentUser } from "@/lib/session";
 
 // Frame for every /account page: section navigation beside (lg) or above the content.
@@ -11,7 +11,7 @@ export default function AccountLayout({ children }: LayoutProps<"/account">) {
       <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16">
         <aside className="lg:pt-16">
           {/* The Admin link needs the session; until it resolves, the nav renders without it. */}
-          <Suspense fallback={<AccountNav />}>
+          <Suspense fallback={<AccountNavLinks pathname={null} />}>
             <AccountNavWithRole />
           </Suspense>
         </aside>

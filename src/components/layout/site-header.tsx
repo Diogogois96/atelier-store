@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { BagLink, BagLinkFallback } from "@/components/cart/bag-link";
 import { HeartIcon, SearchIcon } from "@/components/icons";
-import { AccountMenu } from "@/components/layout/account-menu";
+import { AccountMenu, AccountMenuFallback } from "@/components/layout/account-menu";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { navLinks } from "@/lib/sample-data";
 
@@ -40,7 +40,10 @@ export function SiteHeader() {
           <Link href="/search" className="btn-icon lg:hidden" aria-label="Search">
             <SearchIcon />
           </Link>
-          <AccountMenu />
+          {/* usePathname() is URL data: routes without static params (an order page) need a boundary. */}
+          <Suspense fallback={<AccountMenuFallback />}>
+            <AccountMenu />
+          </Suspense>
           <Link href="/wishlist" className="btn-icon hidden sm:inline-flex" aria-label="Wishlist">
             <HeartIcon />
           </Link>

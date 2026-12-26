@@ -38,6 +38,12 @@ async function AccountOverview() {
       action: "View details",
     },
     {
+      href: "/account/orders",
+      title: "Orders",
+      body: "Payment status, totals and the pieces in every order you have placed.",
+      action: "View orders",
+    },
+    {
       href: "/collections/new-in",
       title: "New arrivals",
       body: "The latest pieces from the atelier, added as they leave the workshop.",
@@ -49,9 +55,9 @@ async function AccountOverview() {
     <>
       <AccountHeader
         title={`Hello, ${firstName}`}
-        intro="Your details in one place."
+        intro="Your orders and details in one place."
       />
-      <ul className="grid gap-grid sm:grid-cols-2">
+      <ul className="grid gap-grid sm:grid-cols-2 xl:grid-cols-3">
         {tiles.map((tile) => (
           <li key={tile.href} className="group relative flex flex-col gap-3 bg-surface p-6 md:p-8">
             <h2 className="heading-section">

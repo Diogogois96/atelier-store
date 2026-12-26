@@ -5,24 +5,33 @@ import { usePathname } from "next/navigation";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 
-// Only sections that exist. Add "Orders" here when order history ships. Shared with the
-// header account menu.
+// Only sections that exist. Shared with the header account menu.
 export const accountLinks = [
   { href: "/account", label: "Overview" },
+  { href: "/account/orders", label: "Orders" },
   { href: "/account/details", label: "Personal details" },
 ];
 
 // Account sections: a sideways-scrolling row of chips on small screens (like the
 // category chips), a vertical list beside the content from lg.
 export function AccountNav({ showAdmin = false }: { showAdmin?: boolean }) {
-  const pathname = usePathname();
+  return <AccountNavLinks pathname={usePathname()} showAdmin={showAdmin} />;
+}
+
+/**
+ * The nav without reading the URL (`pathname` null: no active item), for a Suspense
+ * fallback: usePathname() outside a boundary breaks routes without static params.
+ */
+export function AccountNavLinks({ pathname, showAdmin = false }: { pathname: string | null; showAdmin?: boolean }) {
   const items = showAdmin ? [...accountLinks, { href: "/admin", label: "Admin" }] : accountLinks;
 
   return (
     <nav aria-label="Account" className="-mx-gutter lg:mx-0">
       <ul className="flex gap-2 overflow-x-auto px-gutter pb-1 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-t lg:border-line lg:px-0 lg:pb-0">
         {items.map((item) => {
-          const active = pathname === item.href;
+          // A section stays active on its sub-pages (an order under Orders); Overview only on itself.
+          const active =
+            pathname === item.href || (item.href !== "/account" && !!pathname?.startsWith(`${item.href}/`));
           return (
             <li key={item.href} className="shrink-0 lg:border-b lg:border-line">
               <Link
